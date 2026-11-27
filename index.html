@@ -771,7 +771,12 @@
         position: absolute; inset: 0;
         width: 100%; height: 100%; object-fit: cover;
     }
-    .upload-slot .upload-icon { font-size: 22px; opacity: 0.75; }
+    .upload-slot .upload-icon {
+        font-size: 22px; opacity: 0.75;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text-muted);
+    }
+    .upload-slot .upload-icon svg { display: block; width: 28px; height: 28px; }
     .upload-slot .upload-label {
         font-size: 10.5px; color: var(--text-muted);
         font-weight: 500; line-height: 1.3;
@@ -3250,18 +3255,34 @@
         <div class="upload-grid">
             <div class="upload-slot" id="fsSourceSlot">
                 <input type="file" id="fsSourceInput" accept="image/*" />
-                <span class="upload-icon"><svg style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+                <span class="upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="28" height="28">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                    </svg>
+                </span>
                 <span class="upload-label">Wajah pengganti</span>
             </div>
             <div class="upload-slot" id="fsTargetSlot">
                 <input type="file" id="fsTargetInput" accept="image/*" />
-                <span class="upload-icon"><svg style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></span>
+                <span class="upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="28" height="28">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                </span>
                 <span class="upload-label">Gambar target</span>
             </div>
         </div>
 
         <button class="btn-download" id="fsGoBtn" style="width:100%;" disabled>
-            <svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>Generate Face Swap
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" style="flex-shrink:0">
+                <path d="M12 3v12"/>
+                <path d="M8 11l4 4 4-4"/>
+                <path d="M4 19h16"/>
+            </svg>
+            Generate Face Swap
         </button>
 
         <div class="loading" id="fsLoading">
@@ -3275,7 +3296,14 @@
             <div class="preview" id="fsPreview"></div>
             <div class="info" id="fsInfo"></div>
             <div class="btn-group">
-                <button class="btn-save" id="fsSaveBtn"><svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Hasil</button>
+                <button class="btn-save" id="fsSaveBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" style="flex-shrink:0">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    Download Hasil
+                </button>
             </div>
         </div>
     </section>
@@ -4369,20 +4397,13 @@
     udUrl.addEventListener('keypress', (e) => { if (e.key === 'Enter') udGoBtn.click(); });
 
     // ============================================================
-    //  FACE SWAP
-    //  API: https://api-face-swap.vercel.app
-    //  Endpoint: /api/swap (POST JSON: imageBase64 = target, faceBase64 = wajah pengganti)
+    //  FACE SWAP  (api-face-swap.vercel.app)
     // ============================================================
-    const FS_BASE = 'https://api-face-swap.vercel.app';
-    const FS_ENDPOINT = FS_BASE + '/api/swap';
-    const FS_TIMEOUT = 120000;
-    const FS_MAX_BYTES = 15 * 1024 * 1024;
+    const FS_API_BASE = 'https://api-face-swap.vercel.app';
 
     const fsState = {
         sourceFile: null,
         targetFile: null,
-        previewUrls: { sourceFile: null, targetFile: null },
-        resultUrl: null,
     };
 
     const fsSourceInput = document.getElementById('fsSourceInput');
@@ -4398,39 +4419,31 @@
     const fsInfo = document.getElementById('fsInfo');
     const fsSaveBtn = document.getElementById('fsSaveBtn');
 
-    let fsErrorTimer = null;
-
     function fsShowError(msg) {
         fsError.textContent = msg;
         fsError.classList.add('show');
-        clearTimeout(fsErrorTimer);
-        fsErrorTimer = setTimeout(() => fsError.classList.remove('show'), 7000);
+        setTimeout(() => fsError.classList.remove('show'), 8000);
     }
-    function fsHideError() {
-        clearTimeout(fsErrorTimer);
-        fsError.classList.remove('show');
-    }
+    function fsHideError() { fsError.classList.remove('show'); }
     function fsShowLoading(txt) {
         fsLoadingText.textContent = txt || 'Memproses...';
         fsLoading.classList.add('show');
     }
     function fsHideLoading() { fsLoading.classList.remove('show'); }
     function fsCheckReady() {
-        fsGoBtn.disabled = !(fsState.sourceFile && fsState.targetFile);
-    }
-    function fsElapsed(s) {
-        return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
-    }
-    function fsDownload(href, filename) {
-        const a = document.createElement('a');
-        a.href = href;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        if (fsGoBtn) fsGoBtn.disabled = !(fsState.sourceFile && fsState.targetFile);
     }
 
-    function fsCompressImage(file, maxDim = 1280, quality = 0.72) {
+    function fsFileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Gagal baca file'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function fsCompressImage(file, maxDim = 1280, quality = 0.78) {
         return new Promise((resolve, reject) => {
             const img = new Image();
             const url = URL.createObjectURL(file);
@@ -4445,11 +4458,14 @@
                 const canvas = document.createElement('canvas');
                 canvas.width = width;
                 canvas.height = height;
-                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
                 canvas.toBlob((blob) => {
-                    if (!blob) return reject(new Error('Kompres gambar gagal'));
-                    const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
-                    resolve(new File([blob], name, { type: 'image/jpeg' }));
+                    if (!blob) return reject(new Error('Compress gagal'));
+                    const out = new File([blob],
+                        (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg',
+                        { type: 'image/jpeg' });
+                    resolve(out);
                 }, 'image/jpeg', quality);
             };
             img.onerror = () => {
@@ -4461,33 +4477,31 @@
     }
 
     function fsSetupSlot(slot, input, key) {
-        slot.setAttribute('role', 'button');
-        slot.setAttribute('tabindex', '0');
-        slot.addEventListener('click', () => input.click());
-        slot.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                input.click();
-            }
+        if (!slot || !input) return;
+        slot.addEventListener('click', (e) => {
+            if (e.target.closest('.slot-clear')) return;
+            input.click();
         });
-
-        input.addEventListener('change', () => {
-            const f = input.files && input.files[0];
-            input.value = '';
+        input.addEventListener('change', (e) => {
+            const f = e.target.files && e.target.files[0];
             if (!f) return;
-            if (!f.type.startsWith('image/')) return fsShowError('File harus gambar');
-            if (f.size > FS_MAX_BYTES) return fsShowError('Max 15 MB per gambar');
-
-            if (fsState.previewUrls[key]) URL.revokeObjectURL(fsState.previewUrls[key]);
-            const url = URL.createObjectURL(f);
-            fsState.previewUrls[key] = url;
+            if (!f.type.startsWith('image/')) {
+                fsShowError('File harus gambar (JPG / PNG / WEBP)');
+                return;
+            }
+            if (f.size > 15 * 1024 * 1024) {
+                fsShowError('Max 15 MB per gambar');
+                return;
+            }
             fsState[key] = f;
-
-            Array.from(slot.children).forEach((c) => { if (c !== input) c.remove(); });
+            const url = URL.createObjectURL(f);
             slot.classList.add('has-image');
+            Array.from(slot.children).forEach(c => {
+                if (c !== input) slot.removeChild(c);
+            });
             const im = document.createElement('img');
             im.src = url;
-            im.alt = '';
+            im.alt = key === 'sourceFile' ? 'Wajah' : 'Target';
             slot.insertBefore(im, input);
             const badge = document.createElement('div');
             badge.className = 'slot-badge';
@@ -4502,55 +4516,38 @@
         fsSetupSlot(fsTargetSlot, fsTargetInput, 'targetFile');
     }
 
-    function fsExtractUrl(json) {
-        const d = json.data && typeof json.data === 'object' ? json.data : json;
-        if (typeof d.outputDataUrl === 'string' && d.outputDataUrl) return d.outputDataUrl;
-        if (Array.isArray(d.outputUrls) && typeof d.outputUrls[0] === 'string') return d.outputUrls[0];
-        const keys = ['resultUrl', 'result_url', 'outputUrl', 'output_url', 'imageUrl', 'url', 'result', 'output'];
-        for (const k of keys) {
-            if (typeof d[k] === 'string' && /^(https?:|data:)/.test(d[k])) return d[k];
-        }
-        return null;
+    function fsElapsed(s) {
+        return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
     }
 
-    function fsToBase64(file) {
-        return new Promise((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve(String(r.result).split(',')[1] || '');
-            r.onerror = () => reject(new Error('Gagal baca file'));
-            r.readAsDataURL(file);
-        });
-    }
+    async function fsPollStatus(taskId, t0, maxWaitMs = 90000) {
+        const deadline = Date.now() + maxWaitMs;
+        let attempt = 0;
+        while (Date.now() < deadline) {
+            const s = Math.round((Date.now() - t0) / 1000);
+            fsLoadingText.textContent = `Memproses... (${fsElapsed(s)}) · menunggu hasil`;
 
-    async function fsRequest(payload, signal) {
-        const res = await fetch(FS_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, image/*' },
-            body: JSON.stringify(payload),
-            signal,
-        });
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
+            const res = await fetch(FS_API_BASE + '/api/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ taskId }),
+            });
+            const json = await res.json().catch(() => ({}));
 
-        if (ct.startsWith('image/')) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const blob = await res.blob();
-            return { url: URL.createObjectURL(blob), ext: ct.includes('png') ? 'png' : 'jpg', jobId: '' };
+            if (json.ok && json.resultUrl) {
+                return json.resultUrl;
+            }
+            if (json.ok === false && json.pending) {
+                // still running
+            } else if (json.error && !json.pending) {
+                throw new Error(json.error || 'Job gagal');
+            }
+
+            attempt += 1;
+            const wait = Math.min(1500 + attempt * 400, 4000);
+            await new Promise(r => setTimeout(r, wait));
         }
-
-        const text = await res.text();
-        let json = null;
-        try { json = JSON.parse(text); } catch (_) {}
-        if (!json) throw new Error('Server balikin bukan JSON: ' + text.slice(0, 120));
-
-        if (!res.ok || json.success === false || json.error) {
-            const msg = typeof json.error === 'object' && json.error ? json.error.message : json.error;
-            throw new Error(msg || json.message || 'HTTP ' + res.status);
-        }
-
-        const url = fsExtractUrl(json);
-        if (!url) throw new Error('Tidak ada URL hasil dari server');
-        const jobId = (json.data && json.data.jobId) || json.jobId || '';
-        return { url, ext: 'jpg', jobId };
+        throw new Error('Timeout menunggu hasil face swap');
     }
 
     if (fsGoBtn) {
@@ -4563,9 +4560,7 @@
             fsShowLoading('Mengompres gambar...');
 
             const t0 = Date.now();
-            const ctrl = new AbortController();
-            const killTimer = setTimeout(() => ctrl.abort(), FS_TIMEOUT);
-            let tickTimer = null;
+            let timer = null;
 
             try {
                 const [srcC, tgtC] = await Promise.all([
@@ -4573,51 +4568,61 @@
                     fsCompressImage(fsState.targetFile),
                 ]);
 
-                fsShowLoading('Upload & proses... (bisa 30-60 detik)');
-                tickTimer = setInterval(() => {
+                fsShowLoading('Mengonversi ke base64...');
+                const [faceBase64, imageBase64] = await Promise.all([
+                    fsFileToBase64(srcC),
+                    fsFileToBase64(tgtC),
+                ]);
+
+                fsShowLoading('Membuat job face swap...');
+                timer = setInterval(() => {
                     const s = Math.round((Date.now() - t0) / 1000);
                     fsLoadingText.textContent = `Memproses... (${fsElapsed(s)})`;
                 }, 1000);
 
-                const [imageBase64, faceBase64] = await Promise.all([
-                    fsToBase64(tgtC),
-                    fsToBase64(srcC),
-                ]);
+                const swapRes = await fetch(FS_API_BASE + '/api/swap', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        imageBase64,   // target image
+                        faceBase64,    // wajah pengganti
+                    }),
+                });
 
-                const out = await fsRequest({ imageBase64, faceBase64 }, ctrl.signal);
-
-                if (fsState.resultUrl && fsState.resultUrl.startsWith('blob:')) {
-                    URL.revokeObjectURL(fsState.resultUrl);
+                const swapJson = await swapRes.json().catch(() => ({}));
+                if (!swapRes.ok || !swapJson.ok || !swapJson.taskId) {
+                    throw new Error(swapJson.error || swapJson.message || `Gagal buat job (HTTP ${swapRes.status})`);
                 }
-                fsState.resultUrl = out.url;
+
+                const taskId = swapJson.taskId;
+                fsShowLoading('Job dibuat, menunggu hasil...');
+
+                const resultUrl = await fsPollStatus(taskId, t0);
+
+                // optional: proxy untuk CORS-safe download
+                const proxyUrl = FS_API_BASE + '/api/proxy?url=' + encodeURIComponent(resultUrl);
+                const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
 
                 fsPreview.className = 'preview';
                 fsPreview.innerHTML = '';
                 const im = document.createElement('img');
+                im.src = resultUrl;
                 im.alt = 'Hasil face swap';
-                im.onerror = () => {
-                    fsResult.classList.remove('show');
-                    fsShowError('Hasil gagal dimuat, coba lagi');
-                };
-                im.src = out.url;
+                im.onerror = () => { im.src = proxyUrl; };
                 fsPreview.appendChild(im);
 
-                const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
-                const jobTag = out.jobId ? ` · Job ${String(out.jobId).slice(0, 8)}` : '';
-                fsInfo.textContent = `Selesai dalam ${elapsed}s${jobTag}`;
+                fsInfo.textContent = `Selesai dalam ${elapsed}s · Task: ${String(taskId).slice(0, 12)}...`;
 
-                fsSaveBtn.dataset.url = out.url;
-                fsSaveBtn.dataset.filename = `faceswap_${Date.now()}.${out.ext}`;
+                fsSaveBtn.dataset.url = resultUrl;
+                fsSaveBtn.dataset.proxyUrl = proxyUrl;
+                fsSaveBtn.dataset.filename = `faceswap_${Date.now()}.jpg`;
+                fsSaveBtn.style.display = 'inline-flex';
 
                 fsResult.classList.add('show');
             } catch (err) {
-                const msg = err.name === 'AbortError'
-                    ? 'Timeout, server terlalu lama merespons'
-                    : (err.message || 'Gagal face swap');
-                fsShowError(msg);
+                fsShowError(err.message || 'Gagal face swap');
             } finally {
-                clearTimeout(killTimer);
-                if (tickTimer) clearInterval(tickTimer);
+                if (timer) clearInterval(timer);
                 fsHideLoading();
                 fsCheckReady();
             }
@@ -4625,25 +4630,42 @@
     }
 
     if (fsSaveBtn) {
-        fsSaveBtn.addEventListener('click', async () => {
-            const url = fsSaveBtn.dataset.url;
-            const filename = fsSaveBtn.dataset.filename || 'faceswap.jpg';
+        fsSaveBtn.addEventListener('click', async function () {
+            const url = this.dataset.url;
+            const proxyUrl = this.dataset.proxyUrl;
+            const filename = this.dataset.filename || `faceswap_${Date.now()}.jpg`;
             if (!url) return;
 
-            if (url.startsWith('blob:') || url.startsWith('data:')) {
-                fsDownload(url, filename);
-                return;
+            const origHTML = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span style="opacity:.7">Mengunduh...</span>';
+
+            async function tryBlob(u) {
+                const res = await fetch(u, { mode: 'cors' });
+                if (!res.ok) throw new Error('fetch fail');
+                return await res.blob();
             }
 
             try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const blob = await res.blob();
-                const objUrl = URL.createObjectURL(blob);
-                fsDownload(objUrl, filename);
-                setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
-            } catch (_) {
-                window.open(url, '_blank', 'noopener');
+                let blob;
+                try {
+                    blob = await tryBlob(url);
+                } catch (e1) {
+                    if (proxyUrl) blob = await tryBlob(proxyUrl);
+                    else throw e1;
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+            } catch (e) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+            } finally {
+                this.innerHTML = origHTML;
+                this.disabled = false;
             }
         });
     }
