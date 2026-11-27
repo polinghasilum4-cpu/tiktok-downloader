@@ -4371,7 +4371,7 @@
     // ============================================================
     //  FACE SWAP
     //  API: https://api-face-swap.vercel.app
-    //  Endpoint: /api/swap (POST multipart: source, target)
+    //  Endpoint: /api/swap (POST JSON: imageBase64 = target, faceBase64 = wajah pengganti)
     // ============================================================
     const FS_BASE = 'https://api-face-swap.vercel.app';
     const FS_ENDPOINT = FS_BASE + '/api/swap';
@@ -4513,8 +4513,22 @@
         return null;
     }
 
-    async function fsRequest(fd, signal) {
-        const res = await fetch(FS_ENDPOINT, { method: 'POST', body: fd, signal });
+    function fsToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result).split(',')[1] || '');
+            r.onerror = () => reject(new Error('Gagal baca file'));
+            r.readAsDataURL(file);
+        });
+    }
+
+    async function fsRequest(payload, signal) {
+        const res = await fetch(FS_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, image/*' },
+            body: JSON.stringify(payload),
+            signal,
+        });
         const ct = (res.headers.get('content-type') || '').toLowerCase();
 
         if (ct.startsWith('image/')) {
@@ -4565,11 +4579,12 @@
                     fsLoadingText.textContent = `Memproses... (${fsElapsed(s)})`;
                 }, 1000);
 
-                const fd = new FormData();
-                fd.append('source', srcC);
-                fd.append('target', tgtC);
+                const [imageBase64, faceBase64] = await Promise.all([
+                    fsToBase64(tgtC),
+                    fsToBase64(srcC),
+                ]);
 
-                const out = await fsRequest(fd, ctrl.signal);
+                const out = await fsRequest({ imageBase64, faceBase64 }, ctrl.signal);
 
                 if (fsState.resultUrl && fsState.resultUrl.startsWith('blob:')) {
                     URL.revokeObjectURL(fsState.resultUrl);
